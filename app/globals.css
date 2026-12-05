@@ -1,0 +1,626 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   Design tokens (source of truth). See "Design tokens" in CLAUDE.md / AGENTS.md.
+   Raw values live on :root so plain CSS and lib/tokens.ts can read them;
+   the @theme block below maps them to Tailwind utilities.
+   Light theme only: there is no dark theme.
+   ========================================================================== */
+
+:root {
+  /* Core colours */
+  --leaf: #1f4a2a; /* primary: main buttons, active nav, headers, links, logo */
+  --leaf-deep: #15351e; /* pressed primary, dark panels */
+  --leaf-done: #2f6a37; /* ticked ingredients, finished steps, success */
+  --cinnamon: #a24d1c; /* accent: ONLY pay, book, join and scan actions */
+  --sand: #f6f2ea; /* page background */
+  --card: #ffffff; /* cards, sheets, inputs */
+  --ink: #17261b; /* body and heading text */
+  --mute: #5c6864; /* secondary text, inactive nav */
+  --line: #e6dfd3; /* hairlines, card and input borders */
+  --chip: #efe9df; /* tags, segmented track, quiet fills */
+  --allergen: #ebd5c6; /* allergen tags ("Contains egg"); --ink on it is 12:1 */
+  --avatar: #e7ddcd; /* initials avatars */
+  --alert: #c8402a; /* LIVE badge, leave call, errors */
+  --footer: #142b19; /* footer band */
+  --live-bg: #0d150f; /* live class screen */
+  --viewfinder: #132a31; /* Scan screen viewfinder */
+  --tab-idle: #66706b; /* inactive tab-bar items */
+
+  /* Text on leaf, cinnamon and footer */
+  --on-dark: #ffffff;
+  --on-dark-mute: #d3e6d1;
+  --footer-line: rgb(255 255 255 / 0.12); /* hairline on the footer band */
+
+  /* Tints: admin priority and About accents only. Always pair with an icon and a word. */
+  --amber: #c47417;
+  --amber-tint: #fcf1e2;
+  --blue: #2d4677;
+  --blue-tint: #e8edf7;
+  --plum: #7a2f57;
+  --plum-tint: #f6e9f0;
+  --red-tint: #fcede9;
+  --turmeric: #ddae45;
+
+  /* Notice box (e.g. "sample policy" on Legal). Always paired with an icon and words. */
+  --note-bg: #fbf1e6;
+  --note-line: #efd9c3;
+  --note-ink: #6a3a18; /* 9.4:1 on --note-bg */
+
+  /* Spacing (4-pt). Tailwind's default scale already matches: s1 = p-1 ... s8 = p-14. */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 56px;
+  --gutter: 16px;
+  --content-max: 1200px;
+
+  /* Navigation */
+  /* Phone TabBar: floating glass pill (iOS 26 style) with a raised cinnamon Scan button. */
+  --tabbar-h: 62px; /* pill height */
+  --tabbar-inset: 16px; /* pill distance from the screen sides */
+  /* Pill distance from the bottom: just above the home indicator, 8 px without one. */
+  --tabbar-gap: max(8px, calc(env(safe-area-inset-bottom) - 12px));
+  /* Room content and sticky bottom actions leave for the pill. */
+  --tabbar-space: calc(var(--tabbar-h) + var(--tabbar-gap));
+  --tab-scan: 56px; /* raised Scan circle */
+  --tab-active-bg: rgb(23 38 27 / 0.08); /* capsule behind the active tab (ink 8%) */
+  --menu-max-h: 420px; /* dropdown menus (language) */
+  --sheet-w: 480px; /* Sheet as a centred dialog on desk */
+
+  /* Cards and lists */
+  --row-card-w: 200px; /* phone side-scroll cards (next one peeks) */
+  --grid-card-min: 220px; /* desktop auto-fill grids */
+  --spice-dot: 6px; /* SpiceMeter dot */
+  --chip-h: 38px; /* Chip pill height */
+  --tag-h: 26px; /* Tag height */
+  --scan-card-w: 160px; /* Recipes > Scanned dishes card */
+
+  /* Recipe screen */
+  --check: 22px; /* IngredientRow checkbox */
+  --step-num: 32px; /* StepRow number circle */
+  --amount-col: 88px; /* IngredientRow amount column ("2 sprigs", "1 bunch") */
+  --cta-fade: linear-gradient(0deg, var(--sand) 65%, transparent); /* sticky bottom action */
+
+  /* Legal */
+  --legal-nav-w: 240px; /* desktop policy sidebar */
+  --legal-max: 720px; /* policy text column */
+
+  /* Home hero */
+  --hero-min-h: 560px;
+  /* Phones: Home and About heroes start this far above the page top (and pad it back), so
+     the photo fills Safari's status-bar strip at scroll 0 and the pull-down bounce area. */
+  --hero-bleed: 120px;
+  --hero-copy-max: 600px; /* title, intro and search column */
+  --hero-card-w: 400px; /* desktop "Identify a dish" card */
+  --hero-parallax: 0.35;
+  /* Photo scrims (on the photo, not UI chrome): darken behind the text. */
+  --hero-scrim: linear-gradient(
+    180deg,
+    rgb(13 21 15 / 0.25) 0%,
+    rgb(13 21 15 / 0.55) 45%,
+    rgb(13 21 15 / 0.85) 100%
+  );
+  --hero-scrim-desk: linear-gradient(
+    90deg,
+    rgb(13 21 15 / 0.82) 0%,
+    rgb(13 21 15 / 0.6) 45%,
+    rgb(13 21 15 / 0.2) 100%
+  );
+  /* Frosted field and card over a dark photo */
+  --glass-dark-bg: rgb(255 255 255 / 0.12);
+  --glass-dark-line: rgb(255 255 255 / 0.28);
+  --glass-dark-filter: blur(14px);
+  --glass-card-bg: rgb(255 255 255 / 0.9);
+  --glass-card-filter: blur(18px) saturate(1.4);
+
+  /* About hero: full-bleed photo, giant headline, 3 figures, Sri Lanka outline with pins */
+  --about-hero-min-h: 640px;
+  --about-hero-min-h-desk: max(720px, 100dvh);
+  --about-headline-max: 7.5em; /* relative to the headline size: 4 lines on every width */
+  --about-stats-max: 720px;
+  --about-map-w: 180px; /* phones: faint, behind the copy */
+  --about-map-w-desk: clamp(220px, 24vw, 340px);
+  --about-map-opacity: 0.4; /* phones only */
+  --map-pin: 10px;
+  --map-stroke: var(--on-dark);
+  --map-fill: rgb(255 255 255 / 0.06);
+  --on-dark-line: rgb(255 255 255 / 0.22); /* hairline on a dark photo */
+
+  /* About region tiles: tag colours (white text, all >= 4.5:1) and the photo scrim */
+  --amber-deep: #9c5b0e; /* --amber is 3.6:1 with white text; this is 5.4:1 */
+  --tile-scrim: linear-gradient(
+    180deg,
+    rgb(13 21 15 / 0) 35%,
+    rgb(13 21 15 / 0.55) 60%,
+    rgb(13 21 15 / 0.9) 100%
+  );
+
+  /* About "Fair to cooks" panel */
+  --leaf-tint: #eef4ec;
+  --leaf-tint-line: #d7e5d2;
+
+  /* CaptionBar: black 66% + blur, over video or a photo */
+  --caption-bg: rgb(0 0 0 / 0.66);
+  --caption-filter: blur(14px);
+
+  /* Live class (dark screen), learner and cook */
+  --live-bar: rgb(0 0 0 / 0.35); /* desktop control bar */
+  --live-surface: rgb(255 255 255 / 0.07); /* panel cards, idle tabs */
+  --live-control: rgb(255 255 255 / 0.11); /* round control that is off */
+  --live-line: rgb(255 255 255 / 0.28); /* input and checkbox borders */
+  --live-mute: #a9bfaa; /* secondary text; 8.9:1 on --live-bg */
+  --live-voice: #9fd49f; /* speaking bars */
+  --live-video-ratio: 393 / 500; /* phone video */
+  --live-panel-w: 420px; /* desktop side panel */
+  --live-bar-h: 84px;
+  --live-caption-max: 760px;
+  --live-tile-max: 220px; /* cook tile */
+  --control: 52px; /* round call control */
+  --control-wide: 72px; /* leave / end call */
+  --sheet-max-h: 80dvh; /* a `tall` Sheet */
+  --about-scrim: linear-gradient(
+    180deg,
+    rgb(13 21 15 / 0.55) 0%,
+    rgb(13 21 15 / 0.7) 45%,
+    rgb(13 21 15 / 0.92) 100%
+  );
+  --about-scrim-desk: linear-gradient(
+    90deg,
+    rgb(13 21 15 / 0.9) 0%,
+    rgb(13 21 15 / 0.78) 50%,
+    rgb(13 21 15 / 0.55) 100%
+  );
+
+  /* Radius: base sizes (Safari, Firefox). Enlarged below where squircles are supported. */
+  --r-tag: 6px;
+  --r-s: 8px;
+  --r-1: 10px;
+  --r-btn: 12px;
+  --r-2: 14px;
+  --r-3: 20px;
+
+  /* Glass */
+  --glass-nav-bg: rgb(255 255 255 / 0.82);
+  --glass-nav-filter: blur(18px) saturate(1.4);
+  /* Tab bar "liquid glass": see-through enough to show what scrolls under it, opaque enough
+     that ink and leaf labels stay >= 4.5:1 even over a black photo. */
+  --glass-tab-bg: rgb(255 255 255 / 0.72);
+  --glass-tab-filter: blur(20px) saturate(1.8);
+  --glass-tab-solid: rgb(255 255 255 / 0.96); /* reduced transparency / no backdrop-filter */
+  --glass-tab-edge: rgb(255 255 255 / 0.7); /* bright rim, like light catching glass */
+  --glass-header-bg: color-mix(in srgb, var(--sand) 88%, transparent);
+  --glass-header-filter: blur(14px);
+
+  /* Motion */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-push: 360ms; /* phone: detail slides in from the right */
+  --dur-fade-out: 160ms; /* tab switch / desktop: old page fades out */
+  --dur-rise: 300ms; /* tab switch / desktop: new page rises 10px */
+  --dur-hero: 440ms; /* shared `hero` photo morph */
+  --push-shift: 26%; /* how far the old page shifts left on push */
+  --rise-distance: 10px;
+  --dur-sheet: 320ms; /* Sheet slides up (phones) / rises in (desk), and back */
+  --sheet-scrim: rgb(13 21 15 / 0.5); /* page dimmed behind an open Sheet */
+  --status-band-fade: 320px; /* photo-hero pages: scroll distance over which the band fades in */
+  /* Text entrance (About hero, first paint): each piece slides up and fades in, in turn.
+     Element n starts at n x --enter-stagger. */
+  --dur-enter: 800ms;
+  --enter-stagger: 55ms;
+  --enter-distance: 0.6em; /* relative to the text, so big and small text travel alike */
+  /* Scroll reveal (components/layout/ScrollReveal.tsx): rise + fade, once, as content enters */
+  --dur-reveal: 700ms;
+  --reveal-distance: 24px;
+  --reveal-stagger: 70ms;
+}
+
+/* Squircle corners where supported (Chromium 139+). Pills and circles stay round. */
+@supports (corner-shape: squircle) {
+  :root {
+    --r-tag: 10px;
+    --r-s: 13px;
+    --r-1: 16px;
+    --r-btn: 18px;
+    --r-2: 22px;
+    --r-3: 32px;
+  }
+
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
+  }
+
+  .rounded-full {
+    corner-shape: round;
+  }
+}
+
+/* ==========================================================================
+   Tailwind mapping. `inline` makes utilities use var(--leaf) etc. directly.
+   ========================================================================== */
+
+@theme inline {
+  /* Colours: bg-leaf, text-ink, border-line, bg-leaf-deep, text-on-dark-mute ... */
+  --color-leaf: var(--leaf);
+  --color-leaf-deep: var(--leaf-deep);
+  --color-leaf-done: var(--leaf-done);
+  --color-cinnamon: var(--cinnamon);
+  --color-sand: var(--sand);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-chip: var(--chip);
+  --color-allergen: var(--allergen);
+  --color-avatar: var(--avatar);
+  --color-alert: var(--alert);
+  --color-footer: var(--footer);
+  --color-live-bg: var(--live-bg);
+  --color-live-bar: var(--live-bar);
+  --color-live-surface: var(--live-surface);
+  --color-live-control: var(--live-control);
+  --color-live-line: var(--live-line);
+  --color-live-mute: var(--live-mute);
+  --color-live-voice: var(--live-voice);
+  --color-viewfinder: var(--viewfinder);
+  --color-tab-idle: var(--tab-idle);
+  --color-on-dark: var(--on-dark);
+  --color-on-dark-mute: var(--on-dark-mute);
+  --color-footer-line: var(--footer-line);
+  --color-on-dark-line: var(--on-dark-line);  --color-map-stroke: var(--map-stroke);
+  --color-map-fill: var(--map-fill);
+  --color-amber: var(--amber);
+  --color-amber-tint: var(--amber-tint);
+  --color-blue: var(--blue);
+  --color-blue-tint: var(--blue-tint);
+  --color-plum: var(--plum);
+  --color-plum-tint: var(--plum-tint);
+  --color-red-tint: var(--red-tint);
+  --color-turmeric: var(--turmeric);
+  --color-note: var(--note-bg);
+  --color-note-line: var(--note-line);
+  --color-note-ink: var(--note-ink);
+
+  /* Fonts (variables set by next/font in app/layout.tsx): font-sans, font-si, font-ta */
+  --font-sans: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  --font-si: var(--font-sinhala), var(--font-nunito), sans-serif;
+  --font-ta: var(--font-tamil), var(--font-nunito), sans-serif;
+
+  /* Radius: rounded-tag, rounded-badge, rounded-r1, rounded-btn, rounded-r2, rounded-r3.
+     (`rounded-s` is a built-in logical utility in Tailwind v4, so --r-s maps to `badge`.) */
+  --radius-tag: var(--r-tag);
+  --radius-badge: var(--r-s);
+  --radius-r1: var(--r-1);
+  --radius-btn: var(--r-btn);
+  --radius-r2: var(--r-2);
+  --radius-r3: var(--r-3);
+
+  /* Motion: ease-standard */
+  --ease-standard: var(--ease);
+
+  /* Layout: max-w-content, px-gutter */
+  --container-content: var(--content-max);
+  --container-legal: var(--legal-max);
+  --spacing-gutter: var(--gutter);
+}
+
+@theme {
+  /* Entrance animations: motion-safe:animate-rise-in, motion-safe:animate-draw-line.
+     Set `--i` on the element for its place in the sequence (see .enter-step). */
+  --animate-rise-in: rise-in var(--dur-enter) var(--ease) both;
+  --animate-draw-line: draw-line var(--dur-enter) var(--ease) both;
+
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--enter-distance));
+    }
+  }
+
+  @keyframes draw-line {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  /* Breakpoints: desk: (phone -> web layout) and wide: */
+  --breakpoint-desk: 900px;
+  --breakpoint-wide: 1250px;
+
+  /* Type scale. Phone sizes by default; use the -desk sizes behind `desk:`. */
+  --text-tab: 11px; /* tab-bar label only; everything else is >= 13px */
+  --text-tab--line-height: 1.2;
+  --text-tab--font-weight: 600;
+  --text-cap: 13px;
+  --text-cap--line-height: 1.4;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.45;
+  --text-base: 16px;
+  --text-base--line-height: 1.5;
+  --text-h2: 19px;
+  --text-h2--line-height: 1.25;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h2--font-weight: 700;
+  --text-h1: 30px;
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h1--font-weight: 700;
+  --text-h1-desk: 40px;
+  --text-h1-desk--line-height: 1.1;
+  --text-h1-desk--letter-spacing: -0.03em;
+  --text-h1-desk--font-weight: 700;
+  --text-display: 30px;
+  --text-display--line-height: 1.1;
+  --text-display--letter-spacing: -0.035em;
+  --text-display--font-weight: 700;
+  --text-display-desk: 54px;
+  --text-display-desk--line-height: 1.1;
+  --text-display-desk--letter-spacing: -0.035em;
+  --text-display-desk--font-weight: 700;
+
+  /* About hero: one giant headline and big figures */
+  --text-mega: 40px;
+  --text-mega--line-height: 1.02;
+  --text-mega--letter-spacing: -0.04em;
+  --text-mega--font-weight: 700;
+  --text-mega-desk: clamp(56px, 5.6vw, 88px);
+  --text-mega-desk--line-height: 1.02;
+  --text-mega-desk--letter-spacing: -0.04em;
+  --text-mega-desk--font-weight: 700;
+  --text-stat: 28px;
+  --text-stat--line-height: 1.05;
+  --text-stat--letter-spacing: -0.03em;
+  --text-stat--font-weight: 700;
+  --text-stat-desk: 60px;
+  --text-stat-desk--line-height: 1.05;
+  --text-stat-desk--letter-spacing: -0.03em;
+  --text-stat-desk--font-weight: 700;
+
+  /* Live caption translation: text-caption desk:text-caption-desk */
+  --text-caption: 18px;
+  --text-caption--line-height: 1.45;
+  --text-caption-desk: 24px;
+  --text-caption-desk--line-height: 1.35;
+
+  /* Cook's speaking bars (transform only) */
+  --animate-voice: voice 900ms ease-in-out infinite;
+  @keyframes voice {
+    0%,
+    100% {
+      transform: scaleY(0.4);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+
+  /* Long-form reading (policies): leading-prose */
+  --leading-prose: 1.65;
+
+  /* Elevation: shadow-card and shadow-nav only. Tailwind's default shadows are removed. */
+  --shadow-*: initial;
+  --shadow-card: 0 1px 2px rgb(20 40 24 / 0.04);
+  --shadow-nav: 0 10px 30px -12px rgb(20 40 24 / 0.25), 0 2px 6px rgb(20 40 24 / 0.05);
+  /* Floating tab bar: lift plus inner highlights (top rim bright, bottom rim faint). */
+  --shadow-tab:
+    0 12px 32px -10px rgb(20 40 24 / 0.3), 0 2px 8px rgb(20 40 24 / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / 0.9), inset 0 -1px 0 rgb(255 255 255 / 0.3);
+  /* Raised Scan button: a cinnamon-tinted glow under it. */
+  --shadow-scan: 0 8px 20px -6px rgb(162 77 28 / 0.55), 0 2px 4px rgb(20 40 24 / 0.12);
+}
+
+/* Glass surfaces */
+@utility glass-nav {
+  background-color: var(--glass-nav-bg);
+  -webkit-backdrop-filter: var(--glass-nav-filter);
+  backdrop-filter: var(--glass-nav-filter);
+}
+
+@utility glass-tab {
+  background-color: var(--glass-tab-solid);
+  border: 1px solid var(--glass-tab-edge);
+
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background-color: var(--glass-tab-bg);
+    -webkit-backdrop-filter: var(--glass-tab-filter);
+    backdrop-filter: var(--glass-tab-filter);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background-color: var(--glass-tab-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@utility glass-header {
+  background-color: var(--glass-header-bg);
+  -webkit-backdrop-filter: var(--glass-header-filter);
+  backdrop-filter: var(--glass-header-filter);
+}
+
+/* Frosted surfaces over a dark photo (Home hero search field and scan card). */
+@utility glass-dark {
+  background-color: var(--glass-dark-bg);
+  border-color: var(--glass-dark-line);
+  -webkit-backdrop-filter: var(--glass-dark-filter);
+  backdrop-filter: var(--glass-dark-filter);
+}
+
+@utility glass-card {
+  background-color: var(--glass-card-bg);
+  -webkit-backdrop-filter: var(--glass-card-filter);
+  backdrop-filter: var(--glass-card-filter);
+}
+
+/* Captions and the pills over live video. */
+@utility glass-caption {
+  background-color: var(--caption-bg);
+  -webkit-backdrop-filter: var(--caption-filter);
+  backdrop-filter: var(--caption-filter);
+}
+
+/* Side-scrolling rows: no visible scrollbar (still scrolls by touch, wheel and keyboard). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility hero-scrim {
+  background-image: var(--hero-scrim);
+
+  @variant desk {
+    background-image: var(--hero-scrim-desk);
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+@layer base {
+  body {
+    background-color: var(--sand);
+    color: var(--ink);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--cinnamon);
+    outline-offset: 2px;
+  }
+}
+
+/* ==========================================================================
+   Sheet (components/ui/Sheet.tsx): a modal <dialog>.
+   Phones: slides up from the bottom. Desk: fades in and rises 10 px.
+   Transform and opacity only. `display` and `overlay` transition as discrete values so
+   closing animates too (any close: button, Esc, backdrop); where `overlay` is unsupported
+   (Safari, Firefox) the close is instant and the open still animates.
+   ========================================================================== */
+
+@layer components {
+  .sheet {
+    transform: translateY(100%);
+    transition:
+      transform var(--dur-sheet) var(--ease),
+      opacity var(--dur-sheet) var(--ease),
+      overlay var(--dur-sheet) allow-discrete,
+      display var(--dur-sheet) allow-discrete;
+
+    @variant desk {
+      transform: translateY(var(--rise-distance));
+      opacity: 0;
+    }
+  }
+
+  .sheet[open] {
+    transform: none;
+    opacity: 1;
+  }
+
+  @starting-style {
+    .sheet[open] {
+      transform: translateY(100%);
+
+      @variant desk {
+        transform: translateY(var(--rise-distance));
+        opacity: 0;
+      }
+    }
+  }
+
+  .sheet::backdrop {
+    background-color: var(--sheet-scrim);
+    opacity: 0;
+    transition:
+      opacity var(--dur-sheet) var(--ease),
+      overlay var(--dur-sheet) allow-discrete,
+      display var(--dur-sheet) allow-discrete;
+  }
+
+  .sheet[open]::backdrop {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* Scroll lock: the page behind an open sheet stays put (iOS 16+ honours overflow on html).
+     The stable gutter stops desktop content shifting when the scrollbar goes away. */
+  html:has(.sheet[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+}
+
+/* ==========================================================================
+   Status band (app/layout.tsx): the home-screen app uses iOS's black-translucent status
+   bar: content runs under it and its text is always white. This dark strip, the height of
+   the status bar, keeps that text readable over sand pages. In a browser tab the inset is
+   0, so it has no height. Photo-hero pages (marked `data-photo-hero`) start without it so
+   the photo shows under the clock, and it fades in as the photo scrolls away.
+   ========================================================================== */
+
+@layer components {
+  .status-band {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: 50;
+    height: env(safe-area-inset-top);
+    background-color: var(--live-bg);
+    pointer-events: none;
+  }
+
+  html:has([data-photo-hero]) .status-band {
+    opacity: 0;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    html:has([data-photo-hero]) .status-band {
+      animation: status-band-in linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 var(--status-band-fade);
+      /* Tied to scrolling, not time: keep it under the reduced-motion reset (layered
+         !important beats the unlayered one). */
+      animation-duration: auto !important;
+    }
+  }
+
+  @keyframes status-band-in {
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+

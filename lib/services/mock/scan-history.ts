@@ -1,0 +1,97 @@
+import type { DishRecognition } from "../dish-recognizer";
+import { SCAN_RETENTION_DAYS, type ScanHistory, type ScanRecord } from "../scan-history";
+import { toThumbnail } from "../scan-thumbnail";
+
+// Scans kept on this device: used when Supabase is not configured (local preview).
+// Starts empty: only real scans made on this device appear.
+
+const KEY = "rasa:scan-history";
+const MAX_ENTRIES = 60; // keeps localStorage well under its ~5 MB quota
+const RETENTION_MS = SCAN_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+
+const listeners = new Set<() => void>();
+
+function isRecord(value: unknown): value is ScanRecord {
+  if (!value || typeof value !== "object") return false;
+  const r = value as Partial<ScanRecord>;
+  return (
+    typeof r.id === "string" &&
+    typeof r.scannedAt === "string" &&
+    typeof r.photoUrl === "string" &&
+    !!r.result &&
+    typeof r.result.name === "string" &&
+    typeof r.result.dishId === "string"
+  );
+}
+
+function readAll(): ScanRecord[] {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(KEY) ?? "[]");
+    if (!Array.isArray(parsed)) return [];
+    const cutoff = Date.now() - RETENTION_MS;
+    return parsed
+      .filter(isRecord)
+      .filter((r) => Date.parse(r.scannedAt) >= cutoff)
+      .sort((a, b) => Date.parse(b.scannedAt) - Date.parse(a.scannedAt));
+  } catch {
+    return [];
+  }
+}
+
+function writeAll(records: ScanRecord[]) {
+  let list = records.slice(0, MAX_ENTRIES);
+  // If storage is full, drop the oldest scans until it fits.
+  while (list.length > 0) {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(list));
+      break;
+    } catch {
+      list = list.slice(0, -1);
+    }
+  }
+  listeners.forEach((l) => l());
+}
+
+/** Thumbnail as a JPEG data URL, so it fits in localStorage. */
+async function toThumbnailDataUrl(photo: Blob): Promise<string> {
+  const thumb = await toThumbnail(photo);
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error ?? new Error("Could not read the photo"));
+    reader.readAsDataURL(thumb);
+  });
+}
+
+export const mockScanHistory: ScanHistory = {
+  async list() {
+    return readAll();
+  },
+
+  async add({ photo, result }: { photo: Blob; result: DishRecognition }) {
+    const record: ScanRecord = {
+      id: crypto.randomUUID(),
+      scannedAt: new Date().toISOString(),
+      photoUrl: await toThumbnailDataUrl(photo),
+      result,
+    };
+    writeAll([record, ...readAll()]);
+    return record;
+  },
+
+  async remove(id: string) {
+    writeAll(readAll().filter((r) => r.id !== id));
+  },
+
+  subscribe(onChange: () => void) {
+    listeners.add(onChange);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY) onChange(); // changed in another tab
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(onChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+};
